@@ -26,7 +26,7 @@
   "overrides": {
     "@xmldom/xmldom": "0.8.15",
     "fast-uri": "3.1.9",
-    "minimatch@>=7.0.0 <11.0.1": "11.0.1"
+    "minimatch@>=7.0.0 <11.0.1": "11.0.8"
   },
   "_comment": "Electron files stay in standalone/. electron-builder copies the parent web UI and bridge with extraResources into resources/app.",
   "build": {
