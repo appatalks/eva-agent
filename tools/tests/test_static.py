@@ -1229,8 +1229,8 @@ def test_security_alert_contract():
     with open("standalone/package-lock.json") as f:
         lock = json.load(f)
     packages = lock.get("packages", {})
-    report("security_electron_builder_patched", packages.get("node_modules/electron-builder", {}).get("version") == "26.15.3")
-    report("security_app_builder_patched", packages.get("node_modules/app-builder-lib", {}).get("version") == "26.15.3")
+    report("security_electron_builder_patched", packages.get("node_modules/electron-builder", {}).get("version") == "26.18.0")
+    report("security_app_builder_patched", packages.get("node_modules/app-builder-lib", {}).get("version") == "26.18.0")
     report("security_builder_runtime_patched", packages.get("node_modules/builder-util-runtime", {}).get("version") == "9.7.0")
 
     with open("tools/bridge/local_mcp.py") as f:
