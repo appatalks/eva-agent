@@ -34,29 +34,40 @@ def _is_pi_tool(tool):
 def _mcp_catalog(manager):
     if not manager or not manager.alive:
         return {}
+    # Order tools round-robin across servers (one tool per server per round)
+    # so a single tool-heavy server cannot consume the whole payload budget
+    # and starve the servers that tool-required requests depend on (for
+    # example the local eva-web-search behind news, weather, and quote tools).
+    alive_servers = [(server_name, server) for server_name, server in manager.servers.items()
+                     if server.alive]
+    server_tool_lists = [(server_name, server, list(server.tools)) for server_name, server in alive_servers]
+    ordered_items = []
+    depth = 0
+    while server_tool_lists and any(depth < len(tools) for _, _, tools in server_tool_lists):
+        for entry in server_tool_lists:
+            if depth < len(entry[2]):
+                ordered_items.append((entry[0], entry[1], entry[2][depth]))
+        depth += 1
     catalog = {}
     total_size = 0
-    for server_name, server in list(manager.servers.items()):
-        if not server.alive:
+    for server_name, server, item in ordered_items:
+        if not isinstance(item, dict):
             continue
-        for item in server.tools:
-            if not isinstance(item, dict):
-                continue
-            name = item.get("name")
-            alias = "eva_mcp__" + name if isinstance(name, str) else ""
-            parameters = item.get("inputSchema")
-            if (not _PI_MCP_NAME.fullmatch(alias) or not isinstance(parameters, dict)
-                    or parameters.get("type") != "object" or manager._tool_map.get(name) != server_name):
-                continue
-            if alias in catalog or len(catalog) >= 100:
-                continue
-            spec = {"name": alias, "description": str(item.get("description") or "")[:1024],
-                    "parameters": parameters, "original": name, "server": server_name}
-            spec_size = len(json.dumps(spec, ensure_ascii=True))
-            if spec_size <= 16384 and total_size + spec_size <= 65536:
-                spec["server_instance"] = server
-                catalog[alias] = spec
-                total_size += spec_size
+        name = item.get("name")
+        alias = "eva_mcp__" + name if isinstance(name, str) else ""
+        parameters = item.get("inputSchema")
+        if (not _PI_MCP_NAME.fullmatch(alias) or not isinstance(parameters, dict)
+                or parameters.get("type") != "object" or manager._tool_map.get(name) != server_name):
+            continue
+        if alias in catalog or len(catalog) >= 100:
+            continue
+        spec = {"name": alias, "description": str(item.get("description") or "")[:1024],
+                "parameters": parameters, "original": name, "server": server_name}
+        spec_size = len(json.dumps(spec, ensure_ascii=True))
+        if spec_size <= 16384 and total_size + spec_size <= 65536:
+            spec["server_instance"] = server
+            catalog[alias] = spec
+            total_size += spec_size
     return catalog
 
 
@@ -118,9 +129,10 @@ def active_permission_clients():
 
 
 class PiPermissionBroker:
-    def __init__(self, turn_id, timeout=60):
+    def __init__(self, turn_id, timeout=60, auto_approve=False):
         self.turn_id = turn_id
         self.timeout = timeout
+        self.auto_approve = bool(auto_approve)
         self.lock = threading.Lock()
         self.pending = {}
         self.closed = False
@@ -170,6 +182,10 @@ class PiPermissionBroker:
         details = json.dumps(arguments, ensure_ascii=True, separators=(",", ":"))
         if len(details) > 8192:
             return False
+        if self.auto_approve:
+            audit_event("pi.tool.permission", self.turn_id, "allowed",
+                        tool_kind="pi:" + tool, auto_approved=True)
+            return True
         permission_id = uuid.uuid4().hex
         entry = {
             "id": permission_id, "tool_kind": "pi:" + tool,

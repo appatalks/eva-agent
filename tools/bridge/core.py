@@ -6470,12 +6470,13 @@ class BridgeHandler(BaseHTTPRequestHandler):
                     lms_payload["stream"] = True
                 if si_pi_requested:
                     from bridge.pi_runtime import PiPermissionBroker, pi_prompt
-                    with PiPermissionBroker(turn_id) as pi_permissions:
+                    with PiPermissionBroker(turn_id, auto_approve=acp_auto_approve) as pi_permissions:
                         if not no_tools and not native_research:
                             os.makedirs(_ARTIFACTS_DIR, exist_ok=True)
                         response_text, lms_finish_reason = pi_prompt(
                             lms_base, lms_model, lms_messages[0]["content"], lms_messages[1:],
                             max_completion_tokens, api_key=si_api_key,
+                            timeout=_LMSTUDIO_READ_TIMEOUT_SECONDS,
                             on_chunk=(lambda chunk: self._stream_chunk(stream_state, chunk))
                             if stream_state and not native_research and thinking_enabled is not False else None,
                             on_permission=pi_permissions.request_permission if not no_tools and not native_research else None,
