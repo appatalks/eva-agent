@@ -64,6 +64,35 @@ class MonitorError(Exception):
     pass
 
 
+def _alarm_summary(text, limit=300):
+    """Bound an assessment for chat without cutting mid-sentence when possible."""
+    cleaned = " ".join(str(text).split())
+    if len(cleaned) <= limit:
+        return cleaned
+    sentence = cleaned.rfind(". ", 0, limit)
+    if sentence > 0:
+        return cleaned[:sentence + 1]
+    word = cleaned.rfind(" ", 0, limit)
+    return cleaned[:word if word > 0 else limit].rstrip(" ,;:") + "…"
+
+
+def chat_notice(added=0, review=None):
+    """Return the Security Officer chat message for a poll outcome, or None.
+
+    Chat stays quiet for progress: new open alerts are recorded and remain
+    visible in the Security log without interrupting the conversation. The
+    user is only warned when a completed review finds something worth being
+    alarmed about (an investigation recommendation).
+    """
+    if review is not None:
+        recommendation, assessment = review
+        if recommendation != "investigate":
+            return None
+        return ("Security Officer flagged an alert for investigation: "
+                + _alarm_summary(assessment) + " See the Security log.")
+    return None
+
+
 def local_base(value, *, model=False):
     try:
         parsed = urllib.parse.urlsplit(value.strip())
@@ -672,8 +701,7 @@ class SitrailsMonitor:
             self._active = active
             self.partial = partial
             self.status = "Monitoring open Sitrails alerts." + (" Scanning additional alert pages." if partial else "")
-        if added and callable(self.alert):
-            self.alert(f"Sitrails reported {added} new open alert(s); local advisory review is pending.")
+        # New alerts stay out of chat; the Security log shows pending reviews.
         if time.monotonic() < self._next_review:
             return
         if row is None or row["id"] not in active:
@@ -705,8 +733,9 @@ class SitrailsMonitor:
                     "WHERE origin=? AND id=?",
                     (result[0], result[1], _REVIEW_VERSION, config.to_utc_iso(None), base, row["id"]),
                 )
-        if callable(self.alert):
-            self.alert("Security Officer completed a Sitrails advisory review: " + result[0] + ". See the Security log.")
+        message = chat_notice(review=result)
+        if message and callable(self.alert):
+            self.alert(message)
 
     def _check_forwarding(self, base):
         status = _request(base + "/api/status")
