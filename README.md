@@ -68,9 +68,9 @@ the integrated routing, memory, and tools experience.
 For source builds and platform requirements, see the
 [technical documentation](README-2.md#setup-and-operation).
 
-Current development version: **5.7.4** (unreleased)
+Current development version: **5.8.0** (unreleased)
 
-Development build artifact: `Eva Standalone-5.7.4.AppImage`
+Development build artifact: `Eva Standalone-5.8.0.AppImage`
 
 Latest published standalone release: **5.6.10**
 

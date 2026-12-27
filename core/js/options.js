@@ -255,6 +255,12 @@ function saveAuthKeys() {
   } else if (lmsBaseEl) {
     localStorage.removeItem('aig_lmstudio_base_url');
   }
+  var lmsApiKeyEl = document.getElementById('aigLmStudioApiKey');
+  if (lmsApiKeyEl && lmsApiKeyEl.value.trim()) {
+    localStorage.setItem('aig_lmstudio_api_key', lmsApiKeyEl.value.trim());
+  } else if (lmsApiKeyEl) {
+    localStorage.removeItem('aig_lmstudio_api_key');
+  }
   var lmsModelEl = document.getElementById('aigLmStudioModel');
   if (lmsModelEl && lmsModelEl.value.trim()) {
     localStorage.setItem('aig_lmstudio_model', lmsModelEl.value.trim());
@@ -364,6 +370,8 @@ function populateAuthFields() {
   if (lmsModelEl) {
     lmsModelEl.value = (typeof getLmStudioModel === 'function') ? getLmStudioModel() : (localStorage.getItem('aig_lmstudio_model') || '');
   }
+  var lmsApiKeyEl = document.getElementById('aigLmStudioApiKey');
+  if (lmsApiKeyEl) lmsApiKeyEl.value = getLmStudioApiKey();
   var siRuntimeEl = document.getElementById('selSIHarnessRuntime');
   if (siRuntimeEl) {
     siRuntimeEl.value = getSIHarnessRuntime();
@@ -388,6 +396,10 @@ function getLmStudioBaseUrl() {
 function getLmStudioModel() {
   var v = (localStorage.getItem('aig_lmstudio_model') || '').trim();
   return v;
+}
+
+function getLmStudioApiKey() {
+  return (localStorage.getItem('aig_lmstudio_api_key') || '').trim();
 }
 
 function getSIHarnessRuntime() {
@@ -1672,7 +1684,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  ['aigLmStudioBaseUrl', 'aigLmStudioModel', 'localVoicesProfile', 'localVoicesLanguage', 'authSignalSender', 'authSignalRecipient'].forEach(function(id) {
+  ['aigLmStudioBaseUrl', 'aigLmStudioModel', 'aigLmStudioApiKey', 'localVoicesProfile', 'localVoicesLanguage', 'authSignalSender', 'authSignalRecipient'].forEach(function(id) {
     var el = document.getElementById(id);
     if (el) {
       el.addEventListener('change', saveAuthKeys);

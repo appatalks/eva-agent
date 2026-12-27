@@ -260,7 +260,7 @@ class PiPermissionBroker:
 
 def pi_prompt(base_url, model, system_prompt, messages, max_tokens, on_chunk=None, timeout=180,
               on_permission=None, on_tool_result=None, cwd=None, on_process=None, mcp_manager=None,
-              mcp_is_current=None, on_mcp_receipt=None):
+              mcp_is_current=None, on_mcp_receipt=None, api_key=""):
     base_url, error = _validate_lmstudio_base_url(base_url)
     if error:
         raise ValueError(error)
@@ -277,7 +277,7 @@ def pi_prompt(base_url, model, system_prompt, messages, max_tokens, on_chunk=Non
         os.mkdir(config, 0o700)
         with open(os.path.join(config, "models.json"), "w", encoding="utf-8") as handle:
             json.dump({"providers": {"eva-si": {
-                "baseUrl": base_url, "api": "openai-completions", "apiKey": "local",
+                "baseUrl": base_url, "api": "openai-completions", "apiKey": str(api_key or "local"),
                 "models": [{"id": model, "contextWindow": 131072, "maxTokens": max_tokens}],
             }}}, handle)
         with open(os.path.join(config, "settings.json"), "w", encoding="utf-8") as handle:

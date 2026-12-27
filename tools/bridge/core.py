@@ -5623,6 +5623,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
         si_runtime = request["si_runtime"]
         si_base_url = request["lmstudio_base_url"] or "http://localhost:1234/v1"
         si_model_override = request["lmstudio_model"]
+        si_api_key = str(data.get("lmstudio_api_key") or "").strip()
         si_copilot_requested = (
             responder_provider == "acp"
             and model_for_response == "lmstudio"
@@ -6474,7 +6475,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
                             os.makedirs(_ARTIFACTS_DIR, exist_ok=True)
                         response_text, lms_finish_reason = pi_prompt(
                             lms_base, lms_model, lms_messages[0]["content"], lms_messages[1:],
-                            max_completion_tokens,
+                            max_completion_tokens, api_key=si_api_key,
                             on_chunk=(lambda chunk: self._stream_chunk(stream_state, chunk))
                             if stream_state and not native_research and thinking_enabled is not False else None,
                             on_permission=pi_permissions.request_permission if not no_tools and not native_research else None,
@@ -6501,6 +6502,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
                     lms_resp = _req.post(
                         lms_base + "/chat/completions",
                         json=lms_payload,
+                        headers={"Authorization": "Bearer " + si_api_key} if si_api_key else {},
                         stream=bool(stream_state and not native_research),
                         timeout=(_LMSTUDIO_CONNECT_TIMEOUT_SECONDS, _LMSTUDIO_READ_TIMEOUT_SECONDS),
                     )

@@ -854,6 +854,7 @@ async function aigSendRequest() {
         thinking_enabled: (typeof getThinkingPreference === 'function') ? getThinkingPreference() : null,
         lmstudio_base_url: (typeof getLmStudioBaseUrl === 'function') ? getLmStudioBaseUrl() : '',
         lmstudio_model: (typeof getLmStudioModel === 'function') ? getLmStudioModel() : '',
+        lmstudio_api_key: (typeof getLmStudioApiKey === 'function') ? getLmStudioApiKey() : '',
         si_runtime: (typeof getSIHarnessRuntime === 'function') ? getSIHarnessRuntime() : 'direct',
         image_b64: imageB64,
         image_mime: imageMime,

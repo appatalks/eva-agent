@@ -813,6 +813,7 @@
       acp_reasoning_effort: (typeof getReasoningEffortForModel === 'function' && getReasoningEffortForModel('aig') !== 'default') ? getReasoningEffortForModel('aig') : '',
       lmstudio_base_url: (typeof getLmStudioBaseUrl === 'function') ? getLmStudioBaseUrl() : '',
       lmstudio_model: (typeof getLmStudioModel === 'function') ? getLmStudioModel() : '',
+      lmstudio_api_key: (typeof getLmStudioApiKey === 'function') ? getLmStudioApiKey() : '',
       image_b64: String((extra && extra.image_b64) || ''),
       image_mime: String((extra && extra.image_mime) || 'image/jpeg'),
       research_history: researchHistory,
