@@ -335,7 +335,7 @@ def _openai_chat_payload(model, messages, reasoning_effort="", max_completion_to
         "max_completion_tokens": max_completion_tokens,
     }
     if (
-        model.startswith(("gpt-5.6", "gpt-6"))
+        model.startswith(("gpt-5", "gpt-6"))
         and reasoning_effort in {"none", "low", "medium", "high", "xhigh", "max"}
     ):
         payload["reasoning_effort"] = reasoning_effort
@@ -6005,7 +6005,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
             "acp_model": (_st.acp_client.model if _st.acp_client else "") or model_for_response,
             "openai_available": bool(openai_api_key),
             "openai_model": model_for_response if responder_provider == "openai" else "gpt-6-luna",
-            "openai_deep_model": "gpt-5.6-sol",
+            "openai_deep_model": "gpt-6.3-astra",
             "lmstudio_available": data.get("lmstudio_available") is True,
             "lmstudio_model": str(data.get("lmstudio_model") or "local")[:80],
         }
@@ -8713,7 +8713,7 @@ def main():
     parser.add_argument("--bind", default="127.0.0.1", help="Bind address (default: 127.0.0.1, use 0.0.0.0 for LAN access; seed endpoint is disabled off loopback)")
     parser.add_argument("--copilot-path", default="copilot", help="Path to copilot CLI binary")
     parser.add_argument("--cwd", default=os.getcwd(), help="Working directory for ACP session")
-    parser.add_argument("--model", default=None, help="Default AI model (e.g. claude-sonnet-4.6, gpt-5.2)")
+    parser.add_argument("--model", default=None, help="Default AI model (e.g. claude-sonnet-5, gpt-6.3-astra)")
     parser.add_argument("--mcp-config", default=None, help="Path to MCP config JSON file or inline JSON")
     parser.add_argument("--enable-azure-mcp", action="store_true", help="Enable Azure MCP Server (requires az login)")
     parser.add_argument("--enable-github-mcp", action="store_true", help="Enable GitHub MCP Server (requires GITHUB_PERSONAL_ACCESS_TOKEN env)")

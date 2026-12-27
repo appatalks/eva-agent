@@ -21,7 +21,7 @@ def select_model_policy(mode, requested_backend, request_type, requires_tools, c
     acp_available = bool(candidates.get("acp_available"))
     openai_available = bool(candidates.get("openai_available"))
     lmstudio_available = bool(candidates.get("lmstudio_available"))
-    openai_deep_model = _clean_backend(candidates.get("openai_deep_model"), "gpt-5.6-sol")
+    openai_deep_model = _clean_backend(candidates.get("openai_deep_model"), "gpt-6.3-astra")
 
     if mode not in {"auto-balanced", "auto-fast"}:
         return {"provider": "pinned", "backend": requested, "reason": "pinned"}

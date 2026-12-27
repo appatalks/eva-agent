@@ -160,7 +160,7 @@ async function trboSend(retryContext) {
   var topP = 1.0; // Optional nucleus sampling
 
   // Model flags
-  var isGpt5 = (sModel && sModel.indexOf('gpt-5') === 0);
+  var isReasoningModel = (sModel && /^(gpt-5|gpt-6)/.test(sModel));
   var isLatest = (sModel === 'latest');
 
     // Messages payload
@@ -268,8 +268,7 @@ async function trboSend(retryContext) {
           recentTurns: 6
         });
         kMessages = _gptPromptBudget.messages;
-  // Potential gpt-5 guidance (adjust if OpenAI docs require different roles)
-  // Keep roles for now; gpt-5 uses default temperature only; do not override.
+  // GPT-5/6 reasoning models use default temperature; do not override.
 	
     // API Payload
     var data = {
@@ -282,7 +281,7 @@ async function trboSend(retryContext) {
 	stop: hStop
     }
             // Additional parameters for GPT-5 family and 'latest' alias
-            if (isGpt5 || isLatest) {
+            if (isReasoningModel || isLatest) {
               data.top_p = topP;
               // Do not send max_tokens for gpt-5; use max_completion_tokens only
               delete data.temperature; // Exclude temperature for gpt-5/latest

@@ -143,7 +143,7 @@
   function getCfg() {
     var def = getDefaultModel();
     var defaultReviewer = def.indexOf('openai:') === 0 ? 'openai:gpt-6-luna' :
-      (def === 'lmstudio' ? 'lmstudio' : 'gpt-5.6-terra');
+      (def === 'lmstudio' ? 'lmstudio' : 'gpt-6-luna');
     var reviewerModel = ls('cogReviewerModel', '') || defaultReviewer;
     if (def.indexOf('openai:') === 0 && reviewerModel.indexOf('openai:') !== 0) {
       reviewerModel = 'openai:gpt-6-luna';

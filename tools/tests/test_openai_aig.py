@@ -313,7 +313,7 @@ class OpenAIAIGEndToEndTests(unittest.TestCase):
             "openai_api_key": "sk-FAKE-OPENAI-E2E",
         })
         self.assertEqual(status, 200)
-        self.assertEqual(response["model"], "aig:gpt-5.6-sol+openai-direct")
+        self.assertEqual(response["model"], "aig:gpt-6.3-astra+openai-direct")
 
     def test_terminal_planner_uses_one_tool_free_direct_response(self):
         _FakeOpenAIHandler.requests = []

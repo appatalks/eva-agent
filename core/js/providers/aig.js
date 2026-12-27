@@ -924,7 +924,7 @@ async function aigSendRequest() {
     }
 
     // Friendly status: pull the actual responder model out of the bridge tag
-    // (e.g. "aig:gpt-5.5+copilot-acp" -> responder "gpt-5.5", route "via ACP").
+    // (e.g. "aig:gpt-6-luna+copilot-acp" -> responder "gpt-6-luna", route "via ACP").
     var responder = modelUsed;
     var routeLabel = '';
     var stripped = String(modelUsed).replace(/^aig:/, '');

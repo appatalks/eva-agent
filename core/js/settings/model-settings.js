@@ -59,19 +59,14 @@ function getReasoningEffortForModel(model) {
 }
 
 var DIRECT_OPENAI_MODEL_INFO = {
-  'openai:gpt-6-luna': { role: 'General conversation', input: 'Check current pricing', output: 'Check current pricing', efforts: ['default', 'none', 'low', 'medium', 'high', 'xhigh', 'max'] },
+  'openai:gpt-6.3-astra': { role: 'Frontier complex reasoning', input: 'Check current pricing', output: 'Check current pricing', efforts: ['default', 'none', 'low', 'medium', 'high', 'xhigh', 'max'] },
+  'openai:gpt-6.2-astra': { role: 'Advanced general reasoning', input: 'Check current pricing', output: 'Check current pricing', efforts: ['default', 'none', 'low', 'medium', 'high', 'xhigh', 'max'] },
+  'openai:gpt-6.2-sol': { role: 'Premium complex reasoning', input: 'Check current pricing', output: 'Check current pricing', efforts: ['default', 'none', 'low', 'medium', 'high', 'xhigh', 'max'] },
   'openai:gpt-6.1-sol': { role: 'Complex reasoning', input: 'Check current pricing', output: 'Check current pricing', efforts: ['default', 'none', 'low', 'medium', 'high', 'xhigh', 'max'] },
-  'openai:gpt-5.6-luna': { role: 'Fast, cost-sensitive conversation', input: '$0.20', output: '$1.20', efforts: ['default', 'none', 'low', 'medium', 'high', 'xhigh', 'max'] },
-  'openai:gpt-5.6-terra': { role: 'Balanced intelligence and cost', input: '$2.00', output: '$12.00', efforts: ['default', 'none', 'low', 'medium', 'high', 'xhigh', 'max'] },
-  'openai:gpt-5.6-sol': { role: 'Premium complex reasoning', input: '$5.00', output: '$30.00', efforts: ['default', 'none', 'low', 'medium', 'high', 'xhigh', 'max'] },
-  'openai:gpt-4.1-nano': { role: 'Lightweight routing and classification', input: '$0.10', output: '$0.40', efforts: ['default'] },
-  'openai:gpt-5.2': { role: 'Previous-frontier professional work', input: '$1.75', output: '$14.00', efforts: ['default', 'none', 'low', 'medium', 'high', 'xhigh'] },
-  'openai:gpt-5': { role: 'General reasoning', input: '$1.25', output: '$10.00', efforts: ['default', 'minimal', 'low', 'medium', 'high'] },
-  'openai:gpt-5-mini': { role: 'Efficient routine reasoning', input: '$0.25', output: '$2.00', efforts: ['default', 'minimal', 'low', 'medium', 'high'] },
-  'openai:gpt-4.1': { role: 'Reliable non-reasoning work', input: '$2.00', output: '$8.00', efforts: ['default'] },
-  'openai:gpt-4o': { role: 'General conversation and vision', input: '$2.50', output: '$10.00', efforts: ['default'] },
-  'openai:o3': { role: 'Deep analysis and hard problems', input: '$2.00', output: '$8.00', efforts: ['default', 'low', 'medium', 'high'] },
-  'openai:o3-mini': { role: 'Compact analytical reasoning', input: '$1.10', output: '$4.40', efforts: ['default', 'low', 'medium', 'high'] }
+  'openai:gpt-6.1-terra': { role: 'Balanced intelligence and cost', input: 'Check current pricing', output: 'Check current pricing', efforts: ['default', 'none', 'low', 'medium', 'high', 'xhigh', 'max'] },
+  'openai:gpt-6-luna': { role: 'Fast, cost-sensitive conversation', input: 'Check current pricing', output: 'Check current pricing', efforts: ['default', 'none', 'low', 'medium', 'high', 'xhigh', 'max'] },
+  'openai:gpt-6-astra': { role: 'General reasoning', input: 'Check current pricing', output: 'Check current pricing', efforts: ['default', 'none', 'low', 'medium', 'high', 'xhigh', 'max'] },
+  'openai:gpt-5.4-nano': { role: 'Lightweight routing and classification', input: 'Check current pricing', output: 'Check current pricing', efforts: ['default'] }
 };
 
 function getDirectOpenAIReasoningEfforts(model) {

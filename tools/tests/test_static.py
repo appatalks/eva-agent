@@ -662,13 +662,23 @@ def test_model_selector():
     report("aig_backend_lmstudio_option", "lmstudio" in aig_values,
            "missing" if "lmstudio" not in aig_values else "")
     direct_openai_models = {
-        "openai:gpt-6-luna", "openai:gpt-6.1-sol",
-        "openai:gpt-5.6-luna", "openai:gpt-5.6-terra", "openai:gpt-5.6-sol",
-        "openai:gpt-4.1-nano", "openai:gpt-5.2", "openai:gpt-5", "openai:gpt-5-mini",
-        "openai:gpt-4.1", "openai:gpt-4o", "openai:o3", "openai:o3-mini",
+        "openai:gpt-6.3-astra", "openai:gpt-6.2-astra", "openai:gpt-6.2-sol",
+        "openai:gpt-6.1-sol", "openai:gpt-6.1-terra", "openai:gpt-6-luna",
+        "openai:gpt-6-astra", "openai:gpt-5.4-nano",
     }
-    report("aig_backend_openai_direct_options", direct_openai_models.issubset(set(aig_values)))
-    report("aig_backend_gpt6_acp_options", {"gpt-6-astra", "gpt-6-luna", "gpt-6.1-sol"}.issubset(set(aig_values)))
+    report("aig_backend_openai_direct_options", set(aig_values).issuperset(direct_openai_models))
+    acp_models = {"claude-sonnet-5", "claude-haiku-4.5", "gpt-6.3-astra", "gpt-6.2-astra",
+                  "gpt-6-astra", "gpt-6-sol", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-luna",
+                  "gpt-5.3-codex"}
+    acp_stale_models = {"claude-opus-4.8", "claude-opus-4.7", "claude-sonnet-4.6",
+                        "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5.5"}
+    report("aig_backend_gpt6_acp_options", acp_models.issubset(set(aig_values)))
+    report("aig_backend_no_retired_acp_models", not (acp_stale_models & set(aig_values)))
+
+    acp_match = re.search(r'<select id="selACPModel"[^>]*>(.*?)</select>', html, re.DOTALL)
+    acp_values = re.findall(r'value="([^"]+)"', acp_match.group(1)) if acp_match else []
+    report("acp_selector_current_models", acp_models.issubset(set(acp_values)))
+    report("acp_selector_no_retired_models", not (acp_stale_models & set(acp_values)))
     report("aig_backend_model_info_panel", all(marker in html for marker in ("aigModelInfo", "aigModelRole", "aigModelInputCost", "aigModelOutputCost")))
 
     with open("core/js/providers/aig.js") as f:
@@ -886,7 +896,7 @@ def test_reasoning_effort_contract():
     report("reasoning_effort_js_default_high", "DEFAULT_REASONING_EFFORT = 'high'" in model_settings_js)
     report("aig_js_default_si_harness", "|| 'lmstudio'" in aig_js)
     report("cognition_default_gpt_6_luna", "? el.value : 'gpt-6-luna'" in cognition_js)
-    report("cognition_default_reviewer_provider_aware", "openai:gpt-6-luna" in cognition_js and "gpt-5.6-terra" in cognition_js and "reviewerModel.indexOf('openai:') !== 0" in cognition_js and "lsSet('cogReviewerModel', reviewerModel)" in cognition_js)
+    report("cognition_default_reviewer_provider_aware", "openai:gpt-6-luna" in cognition_js and "def === 'lmstudio' ? 'lmstudio' : 'gpt-6-luna'" in cognition_js and "reviewerModel.indexOf('openai:') !== 0" in cognition_js and "lsSet('cogReviewerModel', reviewerModel)" in cognition_js)
     report("cognition_adaptive_gate", "adaptiveReviewReason(userMessage)" in cognition_js and "reason: 'adaptive:' + adaptiveReason" in cognition_js)
     report("cognition_selected_turn_forces_review", "requestedReviewReason === 'phrase'" in cognition_js and "requestedReviewReason.indexOf('adaptive:') === 0" in cognition_js)
     report("cognition_legacy_eva_model_not_active", "evaModel:      def" in cognition_js and "cogModelCfg.enabled" not in aig_js)
