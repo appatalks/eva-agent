@@ -80,6 +80,33 @@ var EvaWorkspaces = (function() {
     return !!(value && value.workspaceTerminalV1 && value.workspaceListProjects && value.workspaceCreateRun);
   }
 
+  // Agent endpoint options for the run-creation form. "auto" lets Eva route
+  // the coding agent to an available endpoint from the configured registry.
+  var endpointOptions = [];
+
+  async function refreshEndpointOptions() {
+    var select = document.getElementById('workspaceEndpointSelect');
+    if (!select || typeof backgroundBridgeRequest !== 'function') return;
+    var previous = select.value;
+    try {
+      var data = await backgroundBridgeRequest('/v1/agent-endpoints?probe=0', { method: 'GET' });
+      endpointOptions = (data && Array.isArray(data.endpoints)) ? data.endpoints : [];
+    } catch (_) {
+      endpointOptions = [];
+    }
+    var html = '<option value="auto">Eva chooses (auto)</option>';
+    endpointOptions.forEach(function(endpoint) {
+      if (endpoint.enabled === false) return;
+      var label = String(endpoint.label || endpoint.id || 'endpoint');
+      html += '<option value="' + String(endpoint.id).replace(/"/g, '&quot;') + '">' +
+        label.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</option>';
+    });
+    select.innerHTML = html;
+    if (previous && Array.prototype.some.call(select.options, function(option) { return option.value === previous; })) {
+      select.value = previous;
+    }
+  }
+
   function autoApprovePreference(value) {
     try {
       if (typeof value === 'boolean') localStorage.setItem('workspaceAutoApprove', value ? 'true' : 'false');
@@ -1745,6 +1772,7 @@ var EvaWorkspaces = (function() {
       state.projects = await api().workspaceListProjects();
       if (!state.selectedProjectId && state.projects.length) state.selectedProjectId = state.projects[0].id;
       state.runs = await api().workspaceListRuns();
+      refreshEndpointOptions();
       pruneWorkspaceDisplayState();
       if (state.selectedRunId && !state.runs.some(function(run) { return run.id === state.selectedRunId; })) state.selectedRunId = '';
       renderProjects();
@@ -2269,6 +2297,19 @@ var EvaWorkspaces = (function() {
     if (collapse) collapse.hidden = false;
   }
 
+  function workspaceProviderConfig() {
+    var select = document.getElementById('workspaceEndpointSelect');
+    var chosen = select ? select.value : 'auto';
+    if (!chosen || chosen === 'auto') return { auto: true };
+    var endpoint = endpointOptions.find(function(item) { return item.id === chosen; });
+    if (!endpoint) return { auto: true };
+    return {
+      base_url: endpoint.base_url || '',
+      model: endpoint.model || '',
+      max_tokens: typeof getModelMaxTokens === 'function' ? getModelMaxTokens() : 16384
+    };
+  }
+
   async function createWorkspaceRun(projectId, objectiveValue, baseRefValue, options) {
     if (!supported() || state.loading) return;
     var project = projectById(projectId);
@@ -2298,11 +2339,7 @@ var EvaWorkspaces = (function() {
         applyOnSuccess: !!(options && options.applyOnSuccess === true),
         modelPolicy: workspaceBackend() === 'lmstudio' ? 'lmstudio' :
           workspaceBackend().indexOf('openai:') === 0 ? '' : workspaceBackend(),
-        providerConfig: workspaceBackend() === 'lmstudio' ? {
-          base_url: typeof getLmStudioBaseUrl === 'function' ? getLmStudioBaseUrl() : '',
-          model: typeof getLmStudioModel === 'function' ? getLmStudioModel() : '',
-          max_tokens: typeof getModelMaxTokens === 'function' ? getModelMaxTokens() : 16384
-        } : {}
+        providerConfig: workspaceBackend() === 'lmstudio' ? workspaceProviderConfig() : {}
       });
       state.selectedProjectId = run.projectId;
       state.selectedRunId = run.id;
@@ -2310,6 +2347,7 @@ var EvaWorkspaces = (function() {
       var dispatched = !!(run.agent && run.agent.id) && !run.dispatchError;
       var receipt = 'Eva created an isolated worktree for "' + run.objective + '". ' +
         (run.sandboxed ? ' Offline security sandbox selected. ' : ' ') +
+        (run.endpoint_routing && run.endpoint_routing.label ? 'Eva routed the agent to ' + run.endpoint_routing.label + '. ' : '') +
         (dispatched ? 'Its coding agent was dispatched.' : 'Agent dispatch is pending.');
       addMonitorActivity(receipt, 'change', false, false, run);
       if (dispatched && state.workbenchOpen) showWorkbenchTab('live');

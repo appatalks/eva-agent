@@ -1640,6 +1640,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
             self._security_log()
         elif parsed_path == "/v1/security/sitrails":
             self._security_sitrails()
+        elif parsed_path == "/v1/agent-endpoints":
+            self._agent_endpoints_get()
         elif parsed_path == "/v1/agents/reports":
             self._agent_reports()
         elif parsed_path == "/v1/signal/link":
@@ -1812,6 +1814,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
             self._security_analyze()
         elif parsed_path == "/v1/security/sitrails":
             self._security_sitrails_configure()
+        elif parsed_path == "/v1/agent-endpoints":
+            self._agent_endpoints_update()
         elif parsed_path == "/v1/security/sitrails/clear/prepare":
             self._security_sitrails_clear_prepare()
         elif parsed_path == "/v1/security/sitrails/clear":
@@ -2181,11 +2185,32 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 return
         if data.get("model_policy") == "lmstudio":
             from bridge.workspace_local import normalize_local_config
-            try:
-                data["provider_config"] = normalize_local_config(data.get("provider_config"))
-            except ValueError as error:
-                self._json_response(400, {"error": {"message": str(error)}})
-                return
+            from bridge import agent_endpoints as agent_endpoint_registry
+            provider_config = data.get("provider_config")
+            if agent_endpoint_registry.is_auto_config(provider_config):
+                # Eva routes this coding agent to an available endpoint.
+                try:
+                    endpoints = agent_endpoint_registry.load_endpoints()
+                    statuses = agent_endpoint_registry.probe_all(endpoints) if endpoints else {}
+                    chosen, reason = agent_endpoint_registry.route_agent(
+                        "production", endpoints, statuses)
+                except agent_endpoint_registry.EndpointError:
+                    chosen, reason = None, "The agent endpoint registry is unavailable."
+                if chosen is None:
+                    self._json_response(503, {"error": {"message": reason or "No agent endpoint is available."}})
+                    return
+                data["provider_config"] = agent_endpoint_registry.provider_config_for(chosen)
+                data["_endpoint_routing"] = {
+                    "endpoint_id": chosen["id"], "label": chosen["label"], "reason": reason,
+                }
+                audit_event("agent.endpoint.routed", outcome="completed",
+                            role="production", endpoint=chosen["label"], reason=reason)
+            else:
+                try:
+                    data["provider_config"] = normalize_local_config(provider_config)
+                except ValueError as error:
+                    self._json_response(400, {"error": {"message": str(error)}})
+                    return
         try:
             run = _workspace_store().create_run(
                 data.get("project_id"),
@@ -2216,6 +2241,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
             "run": _workspace_store().get_run(run["id"]),
             "task": task,
             "dispatch_error": dispatch_error,
+            "endpoint_routing": data.get("_endpoint_routing") or None,
         })
 
     def _workspace_checkout_status(self, checkout_id):
@@ -2951,7 +2977,19 @@ class BridgeHandler(BaseHTTPRequestHandler):
             if reset:
                 reset_goal_workspace(goal_id)
             else:
-                set_goal(goal_id, data["enabled"], data.get("provider_config"))
+                provider_config = data.get("provider_config")
+                if data["enabled"]:
+                    from bridge import agent_endpoints as agent_endpoint_registry
+                    if agent_endpoint_registry.is_auto_config(provider_config):
+                        # Eva routes automatic goal work to a loopback endpoint.
+                        config, reason = agent_endpoint_registry.route_goal_config()
+                        if config is None:
+                            self._json_response(400, {"error": {"message": reason}})
+                            return
+                        provider_config = config
+                        audit_event("agent.endpoint.routed", outcome="completed",
+                                    role="backburner", goal_id=goal_id, reason=reason)
+                set_goal(goal_id, data["enabled"], provider_config)
             self._json_response(200, goal_settings())
         except ValueError as exc:
             self._json_response(400, {"error": {"message": str(exc)}})
@@ -4275,6 +4313,57 @@ class BridgeHandler(BaseHTTPRequestHandler):
             self._json_response(202, monitor.start_clear(data["confirmation"]))
         except MonitorError as error:
             self._json_response(409, {"error": {"message": str(error)}})
+
+    def _agent_endpoints_get(self):
+        if not self._require_bridge_capability():
+            return
+        query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        want_probe = query.get("probe", ["1"])[0] != "0"
+        from bridge import agent_endpoints as agent_endpoint_registry
+        try:
+            endpoints = agent_endpoint_registry.load_endpoints()
+        except agent_endpoint_registry.EndpointError as error:
+            self._json_response(500, {"error": {"message": str(error)}})
+            return
+        statuses = {}
+        routing = {"routing": {}, "notes": []}
+        if want_probe and endpoints:
+            statuses = agent_endpoint_registry.probe_all(endpoints)
+            routing = agent_endpoint_registry.recommended_routing(endpoints, statuses)
+        self._json_response(200, {
+            "endpoints": [agent_endpoint_registry.mask_endpoint(item, statuses.get(item["id"]))
+                          for item in endpoints],
+            "routing": routing["routing"],
+            "notes": routing["notes"],
+            "probed": bool(want_probe and endpoints),
+        })
+
+    def _agent_endpoints_update(self):
+        if not self._require_bridge_capability():
+            return
+        data, error = self._workspace_body()
+        if error or not isinstance(data, dict) or not isinstance(data.get("endpoints"), list):
+            self._json_response(400, {"error": {"message": "Agent endpoints must be a list."}})
+            return
+        from bridge import agent_endpoints as agent_endpoint_registry
+        try:
+            stored = agent_endpoint_registry.load_endpoints()
+            endpoints = agent_endpoint_registry.normalize_endpoints(data["endpoints"])
+            agent_endpoint_registry.restore_masked_keys(endpoints, stored)
+            agent_endpoint_registry.save_endpoints(endpoints)
+        except agent_endpoint_registry.EndpointError as err:
+            self._json_response(400, {"error": {"message": str(err)}})
+            return
+        statuses = agent_endpoint_registry.probe_all(endpoints)
+        routing = agent_endpoint_registry.recommended_routing(endpoints, statuses)
+        audit_event("agent.endpoints.saved", outcome="completed",
+                    count=len(endpoints))
+        self._json_response(200, {
+            "endpoints": [agent_endpoint_registry.mask_endpoint(item, statuses.get(item["id"]))
+                          for item in endpoints],
+            "routing": routing["routing"],
+            "notes": routing["notes"],
+        })
 
     def _security_url_logging(self):
         if not self._require_bridge_capability():

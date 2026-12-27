@@ -20,6 +20,7 @@
   <script src="core/js/model-routing.js?v=5.8.0"></script>
   <script src="core/js/runtime/bridge-client.js?v=5.8.0"></script>
   <script src="core/js/settings/model-settings.js?v=5.8.0"></script>
+  <script src="core/js/settings/agent-endpoints.js?v=5.8.0"></script>
   <script src="core/js/settings/goals.js?v=5.8.0"></script>
   <script src="core/js/settings/runtime.js?v=5.8.0"></script>
   <script src="core/js/settings/cron.js?v=5.8.0"></script>
@@ -459,6 +460,8 @@
           <input id="workspaceSandbox" type="checkbox">
           <span>Use offline security sandbox</span>
         </label>
+        <label for="workspaceEndpointSelect">Agent endpoint</label>
+        <select id="workspaceEndpointSelect" aria-label="Inference endpoint for this coding run"></select>
         <div class="workspace-run-options">
           <label for="workspaceBaseRef">Base</label>
           <input id="workspaceBaseRef" type="text" value="HEAD" maxlength="256" autocomplete="off">
@@ -1142,6 +1145,18 @@
               <option value="pi">Pi (tool-capable RPC)</option>
             </select>
             <p class="auth-note" style="margin-top:4px">Chat only: Copilot CLI and Pi use the selected SI endpoint and bypass Adaptive Review. Pi requires an installed Pi CLI; its tools require one-time approval, and local MCP tools are available in local data mode. Pi image attachments are not supported. Workspace and vision settings are unchanged.</p>
+          </div>
+          <div class="model-opt" id="opt-agent-endpoints">
+            <label>Agent endpoints:</label>
+            <p class="auth-note" style="margin-top:4px">Eva can spread coding agents, review work and background goal tasks across multiple inference endpoints. Eva probes each endpoint and routes agents by role; when a preferred lane is down, a stand-in is disclosed. Name a lane (local / 3080 / 2060) in a label or id to set its routing preference. Agents created without a pinned endpoint are routed automatically.</p>
+            <div id="agentEndpointList"></div>
+            <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" id="btnAgentEndpointAdd">Add endpoint</button>
+              <button type="button" id="btnAgentEndpointsSave">Save</button>
+              <button type="button" id="btnAgentEndpointsTest">Probe &amp; route</button>
+            </div>
+            <p class="auth-note" id="agentEndpointStatus" style="margin-top:4px"></p>
+            <div id="agentEndpointRouting"></div>
           </div>
           <div id="opt-acpModel" class="model-opt" style="display:none">
             <label for="selACPModel">ACP Model:</label>

@@ -1717,6 +1717,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof cogInit === 'function') cogInit();
   if (typeof cogUpdatePromptsTabUI === 'function') cogUpdatePromptsTabUI();
   if (typeof initGoals === 'function') initGoals();
+  if (typeof initAgentEndpoints === 'function') initAgentEndpoints();
   if (typeof initBackground === 'function') initBackground();
   if (typeof initAlerts === 'function') initAlerts();
   if (typeof initSkills === 'function') initSkills();
